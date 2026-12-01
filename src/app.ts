@@ -1,11 +1,18 @@
 import type { Application, Request, Response } from 'express';
 
 import express from 'express';
+import cors from 'cors';
 
 const app: Application = express();
 import { userRoute } from './modules/auth/auth.route';
+import globalErrorHnadler from './middleware/error.middleware';
 
 app.use(express.json());
+var corsOptions = {
+  origin: 'http://localhost:5000/',
+  optionsSuccessStatus: 200,
+};
+app.use(cors(corsOptions));
 
 app.use('/api/v1/auth', userRoute);
 
@@ -16,5 +23,8 @@ app.get('/', (req: Request, res: Response) => {
     author: 'Mahadi H. Milon',
   });
 });
+
+// Global Error Handling Middleware
+app.use(globalErrorHnadler);
 
 export default app;

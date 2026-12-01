@@ -56,16 +56,33 @@ const loginUserIntoDB = async (payload: {
     role: user.rows[0].role,
   };
 
-  const accessToken = jwt.sign(jwtPayload, config.jwt_secret, {
+  const accessToken = jwt.sign(jwtPayload, config.jwt_secret!, {
     expiresIn: '7d',
   });
 
   delete user.rows[0].password;
 
-  return { accessToken, user: user.rows[0] };
+  return {
+    token: accessToken,
+    user: {
+      id: user.rows[0].id,
+      name: user.rows[0].name,
+      email: user.rows[0].email,
+      role: user.rows[0].role,
+    },
+  };
+};
+
+const getUserIntoDB = async () => {
+  const result = await pool.query(`
+      SELECT * FROM users
+    `);
+
+  return result;
 };
 
 export const userService = {
   createUserIntoDB,
   loginUserIntoDB,
+  getUserIntoDB,
 };
