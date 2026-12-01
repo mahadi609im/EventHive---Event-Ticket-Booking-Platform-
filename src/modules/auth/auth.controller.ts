@@ -46,6 +46,7 @@ const createUser = async (req: Request, res: Response) => {
 const loginUser = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
+    console.log(req.body);
 
     if (!email || !password) {
       return res.status(400).json({
@@ -77,27 +78,7 @@ const loginUser = async (req: Request, res: Response) => {
   }
 };
 
-const getUser = async (req: Request, res: Response) => {
-  try {
-    const result = await userService.getUserIntoDB();
-    console.log('From Controller', req.user);
-
-    res.status(200).json({
-      success: true,
-      message: 'All users get',
-      data: result.rows,
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message || 'Internal server error',
-      error: error,
-    });
-  }
-};
-
 export const userController = {
   createUser,
   loginUser,
-  getUser,
 };

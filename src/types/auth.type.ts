@@ -3,7 +3,7 @@ import type { JwtPayload } from 'jsonwebtoken';
 export type Role = 'attendee' | 'organizer';
 
 export const USER_ROLE = {
-  attandee: 'attandee',
+  attendee: 'attendee',
   organizer: 'organizer',
 } as const;
 

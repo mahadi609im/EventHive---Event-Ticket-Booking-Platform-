@@ -73,16 +73,7 @@ const loginUserIntoDB = async (payload: {
   };
 };
 
-const getUserIntoDB = async () => {
-  const result = await pool.query(`
-      SELECT * FROM users
-    `);
-
-  return result;
-};
-
 export const userService = {
   createUserIntoDB,
   loginUserIntoDB,
-  getUserIntoDB,
 };

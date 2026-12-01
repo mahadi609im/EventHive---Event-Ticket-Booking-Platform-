@@ -6,6 +6,7 @@ import cors from 'cors';
 const app: Application = express();
 import { userRoute } from './modules/auth/auth.route';
 import globalErrorHnadler from './middleware/error.middleware';
+import { eventRoute } from './modules/event/event.route';
 
 app.use(express.json());
 var corsOptions = {
@@ -15,6 +16,7 @@ var corsOptions = {
 app.use(cors(corsOptions));
 
 app.use('/api/v1/auth', userRoute);
+app.use('/api/v1/events', eventRoute);
 
 app.get('/', (req: Request, res: Response) => {
   res.status(200).json({
