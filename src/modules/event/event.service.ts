@@ -1,5 +1,8 @@
 import { pool } from '../../config/db';
-import type { ICreateEventPayload } from '../../types/event.type';
+import type {
+  ICreateEventPayload,
+  IUpdatedPayload,
+} from '../../types/event.type';
 
 const createEventIntoDB = async (payLoad: ICreateEventPayload) => {
   const {
@@ -47,15 +50,126 @@ const createEventIntoDB = async (payLoad: ICreateEventPayload) => {
   return result;
 };
 
-const getEventIntoDB = async () => {
-  const result = await pool.query(`
+const getEventIntoDB = async (search?: string) => {
+  if (search && search.trim()) {
+    const result = await pool.query(
+      `
       SELECT * FROM events
-    `);
+      WHERE title ILIKE $1 OR description ILIKE $1
+      ORDER BY created_at DESC
+    `,
+      [`%${search?.trim()}%`],
+    );
+
+    return result;
+  }
+
+  const result = await pool.query(
+    `
+      SELECT * FROM events
+      ORDER BY created_at DESC
+    `,
+    [],
+  );
 
   return result;
+};
+
+const getSingleEventIntoDB = async (id: string) => {
+  const result = await pool.query(
+    `
+      SELECT * FROM events WHERE id=$1
+    `,
+    [id],
+  );
+
+  return result;
+};
+
+const updateEventsIntoDB = async (
+  payLoad: IUpdatedPayload,
+  id: string,
+  userId: number,
+) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payLoad;
+
+  const existing = await pool.query(
+    `
+      SELECT * FROM events WHERE id=$1
+    `,
+    [id],
+  );
+
+  if (!existing.rowCount) {
+    return { status: 'NOT_FOUND' as const };
+  }
+
+  if (existing.rows[0].organizer_id !== userId) {
+    return { status: 'FORBIDDEN' as const };
+  }
+
+  //!boookings let nextAvailableSeats: number | null = null
+
+  const result = await pool.query(
+    `
+      UPDATE events SET
+      title = COALESCE($1, title),
+      description = COALESCE($2, description),
+      category = COALESCE($3, category),
+      date = COALESCE($4, date),
+      location = COALESCE($5, location),
+      total_seats = COALESCE($6, total_seats),
+      price = COALESCE($7, price),
+      updated_at = NOW()
+
+      WHERE id=$8 RETURNING *
+    `,
+    [
+      title ?? null,
+      description ?? null,
+      category ?? null,
+      date ?? null,
+      location ?? null,
+      total_seats ?? null,
+      price ?? null,
+      id,
+    ],
+  );
+
+  return { status: 'OK' as const, data: result.rows[0] };
+};
+
+const deleteEventsIntoDB = async (id: string, userId: number) => {
+  const existing = await pool.query(
+    `
+      SELECT * FROM events WHERE id=$1
+    `,
+    [id],
+  );
+
+  if (!existing.rowCount) {
+    return { status: 'NOT_FOUND' as const };
+  }
+
+  if (existing.rows[0].organizer_id !== userId) {
+    return { status: 'FORBIDDEN' as const };
+  }
+
+  const result = await pool.query(
+    `
+      DELETE FROM events WHERE id=$1
+    `,
+    [id],
+  );
+
+  return { status: 'OK' as const };
 };
 
 export const eventService = {
   createEventIntoDB,
   getEventIntoDB,
+  getSingleEventIntoDB,
+  updateEventsIntoDB,
+  deleteEventsIntoDB,
 };

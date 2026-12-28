@@ -5,7 +5,7 @@ import config from './config/env';
 const main = async () => {
   const port = config.port;
 
-  initDB();
+  await initDB();
 
   app.listen(port, () => {
     console.log(`Example app listening on port ${port}`);

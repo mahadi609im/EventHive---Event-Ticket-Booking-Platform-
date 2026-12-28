@@ -7,6 +7,7 @@ const app: Application = express();
 import { userRoute } from './modules/auth/auth.route';
 import globalErrorHnadler from './middleware/error.middleware';
 import { eventRoute } from './modules/event/event.route';
+import { pool } from './config/db';
 
 app.use(express.json());
 var corsOptions = {

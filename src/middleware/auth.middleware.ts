@@ -31,6 +31,8 @@ const auth = (...roles: Role[]) => {
         config.jwt_secret,
       ) as IDecodedToken;
 
+      console.log(decoded);
+
       req.user = { id: decoded.id, role: decoded.role };
 
       if (roles.length && !roles.includes(decoded.role)) {
@@ -42,7 +44,9 @@ const auth = (...roles: Role[]) => {
 
       return next();
     } catch (error) {
-      next(error);
+      res
+        .status(401)
+        .json({ success: false, message: 'Invalid or expired token' });
     }
   };
 };

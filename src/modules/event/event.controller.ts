@@ -1,6 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
 import { eventService } from './event.service';
-import type { ICreateEventPayload } from '../../types/event.type';
+import type {
+  ICreateEventPayload,
+  IUpdatedPayload,
+} from '../../types/event.type';
 
 const createEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -30,8 +33,6 @@ const createEvent = async (req: Request, res: Response, next: NextFunction) => {
     };
     const result = await eventService.createEventIntoDB(payload);
 
-    console.log(req.user);
-
     res.status(201).json({
       success: true,
       message: 'Event created successfully',
@@ -44,11 +45,13 @@ const createEvent = async (req: Request, res: Response, next: NextFunction) => {
 
 const getEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await eventService.getEventIntoDB();
+    const search =
+      typeof req.query.search === 'string' ? req.query.search : undefined;
+    const result = await eventService.getEventIntoDB(search);
 
     res.status(200).json({
       success: true,
-      message: 'All users get',
+      message: 'Events retrieved successfully',
       data: result.rows,
     });
   } catch (error: any) {
@@ -56,7 +59,107 @@ const getEvent = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
+const getSingleEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { id } = req.params;
+    const result = await eventService.getSingleEventIntoDB(id as string);
+
+    res.status(200).json({
+      success: true,
+      message: 'Events retrieved successfully',
+      data: result.rows,
+    });
+  } catch (error: any) {
+    next(error);
+  }
+};
+
+const updateEvent = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const payload: IUpdatedPayload = {
+      ...req.body,
+    };
+
+    const result = await eventService.updateEventsIntoDB(
+      payload,
+      id as string,
+      req.user!.id,
+    );
+
+    if (result.status === 'NOT_FOUND') {
+      return res.status(404).json({
+        success: false,
+        message: 'Event not found',
+      });
+    }
+
+    if (result.status === 'FORBIDDEN') {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Event updated successfully',
+      data: result.data,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+};
+
+const deleteEvent = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const result = await eventService.deleteEventsIntoDB(
+      id as string,
+      req.user!.id,
+    );
+
+    if (result.status === 'NOT_FOUND') {
+      return res.status(404).json({
+        success: false,
+        message: 'Event not found',
+      });
+    }
+
+    if (result.status === 'FORBIDDEN') {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Event deleted successfully',
+      data: null,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 export const eventController = {
   createEvent,
   getEvent,
+  getSingleEvent,
+  updateEvent,
+  deleteEvent,
 };
