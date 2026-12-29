@@ -8,6 +8,7 @@ import { userRoute } from './modules/auth/auth.route';
 import globalErrorHnadler from './middleware/error.middleware';
 import { eventRoute } from './modules/event/event.route';
 import { pool } from './config/db';
+import { bookingRoute } from './modules/booking/booking.route';
 
 app.use(express.json());
 var corsOptions = {
@@ -18,6 +19,7 @@ app.use(cors(corsOptions));
 
 app.use('/api/v1/auth', userRoute);
 app.use('/api/v1/events', eventRoute);
+app.use('/api/v1/bookings', bookingRoute);
 
 app.get('/', (req: Request, res: Response) => {
   res.status(200).json({
