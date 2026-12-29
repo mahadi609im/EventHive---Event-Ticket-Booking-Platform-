@@ -66,12 +66,28 @@ const getSingleEvent = async (
 ) => {
   try {
     const { id } = req.params;
+    const eventId = Number(id);
+
+    if (isNaN(eventId) || eventId < 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid event ID',
+      });
+    }
+
     const result = await eventService.getSingleEventIntoDB(id as string);
 
-    res.status(200).json({
+    if (result.status === 'NOT_FOUND') {
+      return res.status(404).json({
+        success: false,
+        message: 'Event not found',
+      });
+    }
+
+    return res.status(200).json({
       success: true,
-      message: 'Events retrieved successfully',
-      data: result.rows,
+      message: 'Event retrieved successfully',
+      data: result.data,
     });
   } catch (error: any) {
     next(error);

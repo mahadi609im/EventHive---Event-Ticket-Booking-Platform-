@@ -83,7 +83,26 @@ const getSingleEventIntoDB = async (id: string) => {
     [id],
   );
 
-  return result;
+  if (!result.rowCount) {
+    return { status: 'NOT_FOUND' as const };
+  }
+
+  const event = result.rows[0];
+
+  const organizerRes = await pool.query(
+    `
+    SELECT id, name, email FROM users WHERE id = $1
+  `,
+    [event.organizer_id],
+  );
+
+  return {
+    status: 'OK' as const,
+    data: {
+      ...event,
+      organizer: organizerRes.rows[0] || null,
+    },
+  };
 };
 
 const updateEventsIntoDB = async (
