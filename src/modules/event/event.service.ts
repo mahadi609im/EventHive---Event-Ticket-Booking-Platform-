@@ -128,7 +128,24 @@ const updateEventsIntoDB = async (
     return { status: 'FORBIDDEN' as const };
   }
 
-  //!boookings let nextAvailableSeats: number | null = null
+  let nextAvailableSeats: number | null = null;
+
+  if (total_seats !== undefined) {
+    const bookedRes = await pool.query(
+      `
+      SELECT COALESCE(SUM(tickets_booked), 0)::int AS booked_seats FROM bookings WHERE event_id = $1 AND status = 'confirmed'
+    `,
+      [id],
+    );
+
+    const bookedSeats = bookedRes.rows[0].booked_seats;
+
+    if (total_seats < bookedSeats) {
+      return { status: 'INVALID_SEATS' as const };
+    }
+
+    nextAvailableSeats = total_seats - bookedSeats;
+  }
 
   const result = await pool.query(
     `
@@ -175,10 +192,22 @@ const deleteEventsIntoDB = async (id: string, userId: number) => {
     return { status: 'FORBIDDEN' as const };
   }
 
-  const result = await pool.query(
+  const bookingRes = await pool.query(
     `
-      DELETE FROM events WHERE id=$1
-    `,
+    SELECT id FROM bookings
+    WHERE event_id = $1 AND status = 'confirmed' LIMIT 1
+  `,
+    [id],
+  );
+
+  if (bookingRes.rowCount) {
+    return { status: 'HAS_CONFIRMED_BOOKINGS' as const };
+  }
+
+  await pool.query(
+    `
+    DELETE FROM events WHERE id=$1
+  `,
     [id],
   );
 

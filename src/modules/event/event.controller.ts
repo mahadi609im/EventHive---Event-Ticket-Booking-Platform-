@@ -122,6 +122,13 @@ const updateEvent = async (req: Request, res: Response) => {
       });
     }
 
+    if (result.status === 'INVALID_SEATS') {
+      return res.status(400).json({
+        success: false,
+        message: 'total_seats cannot be less than already booked tickets',
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: 'Event updated successfully',
@@ -156,6 +163,13 @@ const deleteEvent = async (req: Request, res: Response) => {
       return res.status(403).json({
         success: false,
         message: 'Forbidden',
+      });
+    }
+
+    if (result.status === 'HAS_CONFIRMED_BOOKINGS') {
+      return res.status(409).json({
+        success: false,
+        message: 'Cannot delete event with confirmed bookings',
       });
     }
 
