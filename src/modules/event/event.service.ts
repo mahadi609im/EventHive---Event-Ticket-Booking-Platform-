@@ -157,6 +157,7 @@ const updateEventsIntoDB = async (
       location = COALESCE($5, location),
       total_seats = COALESCE($6, total_seats),
       price = COALESCE($7, price),
+      available_seats = COALESCE($8, available_seats),
       updated_at = NOW()
 
       WHERE id=$8 RETURNING *
@@ -169,6 +170,7 @@ const updateEventsIntoDB = async (
       location ?? null,
       total_seats ?? null,
       price ?? null,
+      nextAvailableSeats,
       id,
     ],
   );

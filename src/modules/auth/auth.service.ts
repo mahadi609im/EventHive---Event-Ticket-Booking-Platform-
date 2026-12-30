@@ -56,9 +56,11 @@ const loginUserIntoDB = async (payload: {
     role: user.rows[0].role,
   };
 
-  const accessToken = jwt.sign(jwtPayload, config.jwt_secret!, {
-    expiresIn: '7d',
-  });
+  const accessToken = jwt.sign(
+    jwtPayload,
+    config.jwt_secret as jwt.Secret,
+    { expiresIn: config.jwt_expire ?? '7d' } as jwt.SignOptions,
+  );
 
   delete user.rows[0].password;
 

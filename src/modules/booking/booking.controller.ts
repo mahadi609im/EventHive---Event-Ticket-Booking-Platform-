@@ -27,10 +27,23 @@ const createBookings = async (
       tickets_booked,
     };
 
-    const result = await bookingService.createBookingIntoDB(
-      payload,
-      req.user!.id,
-    );
+    const userId = Number(req.user!.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
+    const result = await bookingService.createBookingIntoDB(payload, userId);
+
+    if (result.status === 'INVALID_SEATS') {
+      return res.status(400).json({
+        success: false,
+        message: 'Tickets booked must be a positive integer',
+      });
+    }
 
     if (result.status === 'NOT_FOUND') {
       return res.status(404).json({
@@ -43,6 +56,13 @@ const createBookings = async (
       return res.status(403).json({
         success: false,
         message: 'You cannot book your own event',
+      });
+    }
+
+    if (result.status === 'EVENT_CANCELLED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Event is cancelled',
       });
     }
 
@@ -72,7 +92,16 @@ const createBookings = async (
 
 const getBookings = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await bookingService.getBookingIntoDB(req.user!.id);
+    const userId = Number(req.user!.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
+    const result = await bookingService.getBookingIntoDB(userId);
 
     return res.status(200).json({
       success: true,
@@ -100,9 +129,18 @@ const cancelBookings = async (
       });
     }
 
+    const userId = Number(req.user!.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
     const result = await bookingService.cancelBookingIntoDB(
       id as string,
-      req.user!.id,
+      userId,
     );
 
     if (result.status === 'NOT_FOUND') {

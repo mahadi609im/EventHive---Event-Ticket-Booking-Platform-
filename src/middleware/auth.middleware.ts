@@ -1,5 +1,5 @@
 import { type NextFunction, type Request, type Response } from 'express';
-import jwt, { type JwtPayload } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 import config from '../config/env';
 import type { IDecodedToken, Role } from '../types/auth.type';
 
@@ -8,16 +8,14 @@ const auth = (...roles: Role[]) => {
     try {
       const authHeader = req.headers.authorization;
 
-      if (!authHeader) {
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({
           success: false,
           message: 'Unauthorized',
         });
       }
 
-      const token = authHeader.startsWith('Bearer ')
-        ? authHeader.split(' ')[1]
-        : authHeader;
+      const token = authHeader.slice(7).trim();
 
       if (!token) {
         return res.status(401).json({
@@ -26,12 +24,24 @@ const auth = (...roles: Role[]) => {
         });
       }
 
-      const decoded = jwt.verify(
-        token as string,
-        config.jwt_secret,
-      ) as IDecodedToken;
+      if (!config.jwt_secret) {
+        return res.status(500).json({
+          success: false,
+          message: 'Internal Server Error',
+        });
+      }
 
-      console.log(decoded);
+      const decoded = jwt.verify(
+        token,
+        config.jwt_secret as jwt.Secret,
+      ) as unknown as IDecodedToken;
+
+      if (!decoded?.id || !decoded?.role) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid token payload',
+        });
+      }
 
       req.user = { id: decoded.id, role: decoded.role };
 
@@ -44,9 +54,21 @@ const auth = (...roles: Role[]) => {
 
       return next();
     } catch (error) {
-      res
-        .status(401)
-        .json({ success: false, message: 'Invalid or expired token' });
+      if (error instanceof jwt.TokenExpiredError) {
+        return res.status(401).json({
+          success: false,
+          message: 'Token has expired',
+        });
+      }
+
+      if (error instanceof jwt.JsonWebTokenError) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid token',
+        });
+      }
+
+      return next(error);
     }
   };
 };

@@ -94,12 +94,42 @@ const getSingleEvent = async (
   }
 };
 
-const updateEvent = async (req: Request, res: Response) => {
+const updateEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
+    const eventId = Number(id);
+
+    if (isNaN(eventId) || eventId < 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid event ID',
+      });
+    }
+
+    const body = req.body ?? {};
+    const updatableFields = [
+      'title',
+      'description',
+      'category',
+      'date',
+      'location',
+      'total_seats',
+      'price',
+    ] as const;
+
+    const hasUpdatableFields = updatableFields.some(
+      field => body[field] !== undefined,
+    );
+
+    if (!hasUpdatableFields) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation Error',
+      });
+    }
 
     const payload: IUpdatedPayload = {
-      ...req.body,
+      ...body,
     };
 
     const result = await eventService.updateEventsIntoDB(
@@ -135,17 +165,22 @@ const updateEvent = async (req: Request, res: Response) => {
       data: result.data,
     });
   } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-      error: error,
-    });
+    next(error);
   }
 };
 
-const deleteEvent = async (req: Request, res: Response) => {
+const deleteEvent = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
+
+    const eventId = Number(id);
+
+    if (isNaN(eventId) || eventId < 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid event ID',
+      });
+    }
 
     const result = await eventService.deleteEventsIntoDB(
       id as string,
@@ -167,7 +202,7 @@ const deleteEvent = async (req: Request, res: Response) => {
     }
 
     if (result.status === 'HAS_CONFIRMED_BOOKINGS') {
-      return res.status(409).json({
+      return res.status(400).json({
         success: false,
         message: 'Cannot delete event with confirmed bookings',
       });
@@ -179,10 +214,7 @@ const deleteEvent = async (req: Request, res: Response) => {
       data: null,
     });
   } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 

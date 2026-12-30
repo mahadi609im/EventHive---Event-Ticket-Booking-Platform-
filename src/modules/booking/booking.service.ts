@@ -6,6 +6,10 @@ const createBookingIntoDB = async (
   userId: number,
 ) => {
   const { event_id, tickets_booked } = payload;
+
+  if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
+    return { status: 'INVALID_SEATS' as const };
+  }
   const client = await pool.connect();
 
   try {
@@ -29,6 +33,11 @@ const createBookingIntoDB = async (
       return { status: 'FORBIDDEN' as const };
     }
 
+    if (event.status === 'cancelled') {
+      await client.query('ROLLBACK');
+      return { status: 'EVENT_CANCELLED' as const };
+    }
+
     if (new Date(event.date) < new Date()) {
       await client.query('ROLLBACK');
       return { status: 'EVENT_PASSED' as const };
@@ -39,7 +48,9 @@ const createBookingIntoDB = async (
       return { status: 'INSUFFICIENT_SEATS' as const };
     }
 
-    const total_price = (Number(event.price) * tickets_booked).toFixed(2);
+    const total_price = Number(
+      (Number(event.price) * tickets_booked).toFixed(2),
+    );
 
     await client.query(
       `
@@ -65,7 +76,9 @@ const createBookingIntoDB = async (
 
     return { status: 'OK' as const, data: result.rows[0] };
   } catch (error) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (error) {}
     throw error;
   } finally {
     client.release();
@@ -93,7 +106,7 @@ const getBookingIntoDB = async (userId: number) => {
     [userId],
   );
 
-  const formatedRows = result.rows.map(row => ({
+  const formattedRows = result.rows.map(row => ({
     id: row.id,
     tickets_booked: row.tickets_booked,
     total_price: row.total_price,
@@ -107,7 +120,7 @@ const getBookingIntoDB = async (userId: number) => {
     },
   }));
 
-  return formatedRows;
+  return formattedRows;
 };
 
 const cancelBookingIntoDB = async (id: string, userId: number) => {
@@ -180,7 +193,9 @@ const cancelBookingIntoDB = async (id: string, userId: number) => {
 
     return { status: 'OK' as const, data: result.rows[0] };
   } catch (error) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (error) {}
     throw error;
   } finally {
     client.release();
